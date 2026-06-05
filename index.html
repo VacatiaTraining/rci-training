@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RCI Training — Interactive Study & Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Spectral:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0f;
+  --surface: #151518;
+  --surface2: #1c1c21;
+  --border: rgba(255,255,255,0.07);
+  --border-active: rgba(255,200,60,0.4);
+  --gold: #f0c040;
+  --gold2: #c9951a;
+  --teal: #2de0c0;
+  --teal2: #1a9e8a;
+  --red: #f04060;
+  --green: #40d080;
+  --text: #f0ede6;
+  --muted: rgba(240,237,230,0.45);
+  --dim: rgba(240,237,230,0.2);
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.6;
+}
+
+/* ── TOP NAV ── */
+.top-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13,13,15,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  padding: 0 32px;
+}
+.nav-brand {
+  font-size: 13px; font-weight: 800; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--gold);
+  padding: 18px 24px 18px 0;
+  border-right: 1px solid var(--border);
+  margin-right: 8px;
+}
+.nav-btn {
+  padding: 18px 24px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--muted);
+  background: none; border: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+.nav-pill {
+  margin-left: auto;
+  background: rgba(240,192,64,0.12);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 11px; font-weight: 500;
+  padding: 4px 12px; border-radius: 20px;
+  border: 1px solid rgba(240,192,64,0.25);
+}
+
+/* ── SCREENS ── */
+.screen { display: none; }
+.screen.active { display: block; animation: screenIn 0.35s ease; }
+@keyframes screenIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:none; } }
+
+/* ══════════════════════
+   TRAINING WIDGET
+══════════════════════ */
+.training-hero {
+  padding: 64px 48px 48px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.hero-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--teal);
+  margin-bottom: 16px;
+}
+.hero-title {
+  font-family: 'Spectral', serif; font-size: clamp(36px,5vw,64px);
+  font-weight: 300; line-height: 1.1;
+  color: var(--text); margin-bottom: 12px;
+}
+.hero-title em { font-style: italic; color: var(--gold); }
+.hero-sub { color: var(--muted); font-size: 15px; font-weight: 400; }
+
+/* Module Nav */
+.module-nav {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  padding: 0 48px; margin-bottom: 0;
+  max-width: 1100px; margin: 0 auto 32px;
+}
+.mod-tab {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 8px 16px; border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--muted);
+  cursor: pointer; transition: all 0.2s;
+}
+.mod-tab:hover { border-color: var(--border-active); color: var(--text); }
+.mod-tab.active { background: rgba(240,192,64,0.1); border-color: var(--border-active); color: var(--gold); }
+
+/* Module Panels */
+.module-wrap { max-width: 1100px; margin: 0 auto; padding: 0 48px 80px; }
+.module-panel { display: none; }
+.module-panel.active { display: block; }
+
+/* Flashcard Deck */
+.deck-label {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 2px;
+  color: var(--muted); text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.flashcard-wrap {
+  perspective: 1000px; margin-bottom: 20px;
+}
+.flashcard {
+  width: 100%; min-height: 240px;
+  position: relative; cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(.4,0,.2,1);
+}
+.flashcard.flipped { transform: rotateY(180deg); }
+.fc-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px; text-align: center;
+  border: 1px solid var(--border);
+}
+.fc-front {
+  background: var(--surface);
+}
+.fc-back {
+  background: var(--surface2);
+  border-color: rgba(45,224,192,0.2);
+  transform: rotateY(180deg);
+}
+.fc-cat {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  position: absolute; top: 16px; left: 20px;
+}
+.fc-num {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--dim);
+  position: absolute; top: 16px; right: 20px;
+}
+.fc-q {
+  font-family: 'Spectral', serif; font-size: 22px;
+  font-weight: 300; line-height: 1.5;
+  color: var(--text); max-width: 600px;
+}
+.fc-tap {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px;
+  color: var(--dim); text-transform: uppercase;
+  position: absolute; bottom: 16px;
+}
+.fc-a {
+  font-family: 'Syne', sans-serif; font-size: 16px;
+  font-weight: 600; color: var(--teal);
+  line-height: 1.6; max-width: 600px;
+}
+.fc-a .sub { font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 8px; display: block; }
+.deck-controls {
+  display: flex; align-items: center; gap: 12px;
+}
+.deck-btn {
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  padding: 10px 24px; border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.deck-btn:hover { border-color: var(--gold); color: var(--gold); }
+.deck-btn.primary { background: var(--gold); color: #0d0d0f; border-color: var(--gold); }
+.deck-btn.primary:hover { background: #ffd060; }
+.deck-progress {
+  flex: 1; text-align: center;
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+}
+
+/* Quick Reference Tables */
+.ref-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px; margin-bottom: 28px;
+}
+.ref-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden;
+}
+.ref-card-head {
+  padding: 14px 18px;
+  background: rgba(240,192,64,0.07);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--gold);
+  font-family: var(--mono);
+}
+.ref-card-head.teal { background: rgba(45,224,192,0.07); color: var(--teal); }
+.ref-card-head.red { background: rgba(240,64,96,0.07); color: var(--red); }
+.ref-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px; gap: 16px;
+}
+.ref-row:last-child { border-bottom: none; }
+.ref-label { color: var(--muted); flex: 1; line-height: 1.5; }
+.ref-val { color: var(--text); font-weight: 600; font-family: var(--mono); font-size: 12px; text-align: right; white-space: nowrap; }
+.ref-val.gold { color: var(--gold); }
+.ref-val.teal { color: var(--teal); }
+.ref-val.red { color: var(--red); }
+
+/* Scenario Drill */
+.scenario-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: 16px; overflow: hidden;
+}
+.sc-header {
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; user-select: none;
+  transition: background 0.2s;
+}
+.sc-header:hover { background: var(--surface2); }
+.sc-badge {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 4px 10px;
+  border-radius: 3px; flex-shrink: 0;
+}
+.sc-badge.weeks { background: rgba(240,192,64,0.15); color: var(--gold); }
+.sc-badge.points { background: rgba(45,224,192,0.15); color: var(--teal); }
+.sc-badge.vvr { background: rgba(240,64,96,0.15); color: var(--red); }
+.sc-badge.general { background: rgba(255,255,255,0.08); color: var(--muted); }
+.sc-q { font-size: 14px; font-weight: 600; flex: 1; line-height: 1.5; }
+.sc-chevron { color: var(--muted); font-size: 18px; transition: transform 0.25s; flex-shrink: 0; }
+.sc-chevron.open { transform: rotate(90deg); }
+.sc-answer {
+  display: none; padding: 0 20px 20px;
+  font-family: 'Spectral', serif; font-size: 15px; font-weight: 300;
+  line-height: 1.8; color: rgba(240,237,230,0.8);
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.sc-answer.open { display: block; }
+.sc-answer strong { color: var(--teal); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+.sc-answer .fee { color: var(--gold); font-family: var(--mono); font-weight: 500; }
+
+/* ══════════════════════
+   ASSESSMENT / QUIZ
+══════════════════════ */
+.quiz-container { max-width: 820px; margin: 0 auto; padding: 48px 32px 80px; }
+.quiz-header { margin-bottom: 48px; }
+.quiz-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--red); margin-bottom: 14px;
+}
+.quiz-title {
+  font-family: 'Spectral', serif; font-size: clamp(28px,4vw,48px);
+  font-weight: 300; line-height: 1.1; margin-bottom: 10px;
+}
+.quiz-title em { font-style: italic; color: var(--gold); }
+.quiz-meta {
+  display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap;
+}
+.qm-item {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+}
+.qm-item span { color: var(--text); font-weight: 500; }
+.start-btn {
+  margin-top: 32px;
+  background: var(--gold); color: #0d0d0f;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 16px 40px; border: none; border-radius: 4px;
+  cursor: pointer; transition: all 0.2s;
+}
+.start-btn:hover { background: #ffd060; transform: translateY(-1px); }
+
+/* Progress Bar */
+.quiz-progress-wrap {
+  position: sticky; top: 57px; z-index: 50;
+  background: rgba(13,13,15,0.95);
+  backdrop-filter: blur(10px);
+  padding: 12px 32px;
+  border-bottom: 1px solid var(--border);
+  display: none;
+}
+.quiz-progress-wrap.visible { display: block; }
+.progress-track {
+  height: 3px; background: var(--border);
+  border-radius: 3px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--gold), var(--teal));
+  border-radius: 3px; transition: width 0.4s ease;
+}
+.progress-label {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* Question Cards */
+.q-card {
+  margin-bottom: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden;
+  display: none;
+}
+.q-card.visible { display: block; animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+.q-head {
+  padding: 16px 24px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.q-num {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--surface2); color: var(--muted);
+  padding: 4px 10px; border-radius: 3px;
+  letter-spacing: 1px;
+}
+.q-type {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 3px 9px;
+  border-radius: 3px;
+}
+.q-type.mc { background: rgba(240,192,64,0.12); color: var(--gold); }
+.q-type.fib { background: rgba(45,224,192,0.12); color: var(--teal); }
+.q-type.ot { background: rgba(240,64,96,0.12); color: var(--red); }
+.q-body { padding: 24px; }
+.q-text {
+  font-family: 'Spectral', serif; font-size: 18px; font-weight: 300;
+  line-height: 1.6; color: var(--text); margin-bottom: 20px;
+}
+.q-text strong { font-weight: 600; color: var(--gold); font-family: 'Syne', sans-serif; font-size: 16px; }
+
+/* MC Options */
+.mc-opts { display: flex; flex-direction: column; gap: 8px; }
+.mc-opt {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 16px; border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  cursor: pointer; transition: all 0.2s;
+  font-size: 14px; line-height: 1.5; color: var(--text);
+  font-family: 'Syne', sans-serif;
+}
+.mc-opt:hover { border-color: var(--border-active); background: rgba(240,192,64,0.04); }
+.mc-opt.selected { border-color: var(--gold); background: rgba(240,192,64,0.08); color: var(--gold); }
+.mc-opt.correct { border-color: var(--green); background: rgba(64,208,128,0.1); color: var(--green); }
+.mc-opt.wrong { border-color: var(--red); background: rgba(240,64,96,0.08); color: var(--red); }
+.mc-opt.reveal-correct { border-color: var(--green); background: rgba(64,208,128,0.06); color: var(--green); opacity: 0.7; }
+.mc-opt.disabled { cursor: default; pointer-events: none; }
+.mc-letter {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  width: 20px; height: 20px; border-radius: 3px;
+  background: var(--border); display: flex; align-items: center;
+  justify-content: center; flex-shrink: 0; margin-top: 1px;
+}
+
+/* Fill in Blank */
+.fib-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fib-text { font-family: 'Spectral', serif; font-size: 17px; font-weight: 300; color: var(--text); line-height: 2; }
+.fib-input {
+  font-family: var(--mono); font-size: 14px; font-weight: 500;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 12px; border-radius: 4px;
+  outline: none; min-width: 100px; text-align: center;
+  transition: border-color 0.2s;
+}
+.fib-input:focus { border-color: var(--gold); }
+.fib-input.correct { border-color: var(--green); color: var(--green); background: rgba(64,208,128,0.08); }
+.fib-input.wrong { border-color: var(--red); color: var(--red); background: rgba(240,64,96,0.06); }
+
+/* Open Text */
+.ot-input {
+  width: 100%;
+  font-family: 'Spectral', serif; font-size: 15px; font-weight: 300;
+  line-height: 1.7;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 16px; border-radius: 4px;
+  outline: none; resize: vertical; min-height: 120px;
+  transition: border-color 0.2s;
+}
+.ot-input:focus { border-color: rgba(45,224,192,0.4); }
+.ot-hint {
+  font-family: var(--mono); font-size: 11px; color: var(--dim);
+  margin-top: 8px; letter-spacing: 1px;
+}
+.ot-model-answer {
+  display: none; margin-top: 16px;
+  background: rgba(45,224,192,0.05);
+  border: 1px solid rgba(45,224,192,0.2);
+  border-radius: 4px; padding: 16px;
+  font-family: 'Spectral', serif; font-size: 14px; font-weight: 300;
+  line-height: 1.7; color: rgba(240,237,230,0.8);
+}
+.ot-model-answer.show { display: block; }
+.ot-model-answer .ot-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--teal); margin-bottom: 8px; display: block;
+}
+
+/* Feedback Banner */
+.q-feedback {
+  display: none; margin: 12px 24px 0;
+  padding: 10px 16px; border-radius: 4px;
+  font-size: 13px; font-family: 'Syne', sans-serif; font-weight: 600;
+}
+.q-feedback.show { display: block; }
+.q-feedback.correct-fb { background: rgba(64,208,128,0.1); color: var(--green); border: 1px solid rgba(64,208,128,0.2); }
+.q-feedback.wrong-fb { background: rgba(240,64,96,0.08); color: var(--red); border: 1px solid rgba(240,64,96,0.2); }
+.q-feedback.info-fb { background: rgba(240,192,64,0.08); color: var(--gold); border: 1px solid rgba(240,192,64,0.2); }
+
+/* Action Row */
+.q-actions {
+  padding: 0 24px 20px;
+  display: flex; gap: 10px; justify-content: flex-end;
+}
+.q-btn {
+  font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 10px 20px; border-radius: 4px;
+  cursor: pointer; transition: all 0.2s;
+}
+.q-btn.check {
+  background: var(--gold); color: #0d0d0f; border: none;
+}
+.q-btn.check:hover { background: #ffd060; }
+.q-btn.check:disabled { opacity: 0.4; cursor: not-allowed; }
+.q-btn.reveal {
+  background: rgba(45,224,192,0.1); color: var(--teal);
+  border: 1px solid rgba(45,224,192,0.3);
+}
+.q-btn.reveal:hover { background: rgba(45,224,192,0.15); }
+
+/* Submit + Score */
+.quiz-submit-wrap {
+  text-align: center; padding: 32px 0; display: none;
+}
+.quiz-submit-wrap.visible { display: block; }
+.submit-btn {
+  background: var(--gold); color: #0d0d0f;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 18px 48px; border: none; border-radius: 4px;
+  cursor: pointer; transition: all 0.2s;
+}
+.submit-btn:hover { background: #ffd060; }
+
+/* Score Screen */
+.score-screen {
+  display: none; text-align: center;
+  padding: 48px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 24px;
+}
+.score-screen.show { display: block; animation: fadeUp 0.5s ease; }
+.score-grade {
+  font-family: 'Spectral', serif; font-size: 96px;
+  font-weight: 300; line-height: 1;
+  margin-bottom: 8px;
+}
+.score-grade.a { color: var(--green); }
+.score-grade.b { color: var(--teal); }
+.score-grade.c { color: var(--gold); }
+.score-grade.d { color: var(--red); }
+.score-label {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 24px;
+}
+.score-breakdown {
+  display: flex; justify-content: center; gap: 40px;
+  margin-bottom: 32px; flex-wrap: wrap;
+}
+.sb-item { text-align: center; }
+.sb-val {
+  font-family: 'Spectral', serif; font-size: 36px;
+  font-weight: 300; color: var(--text);
+  display: block;
+}
+.sb-desc {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--muted); letter-spacing: 1px;
+}
+.score-msg {
+  font-family: 'Spectral', serif; font-size: 18px;
+  font-weight: 300; color: var(--muted);
+  max-width: 480px; margin: 0 auto 28px;
+  line-height: 1.7;
+}
+.retry-btn {
+  background: transparent; color: var(--gold);
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 12px 32px; border: 1px solid rgba(240,192,64,0.4);
+  border-radius: 4px; cursor: pointer; transition: all 0.2s;
+}
+.retry-btn:hover { background: rgba(240,192,64,0.08); }
+
+/* Review Panel */
+.review-section { margin-top: 40px; }
+.review-title {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
+}
+.review-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 16px 20px; margin-bottom: 10px;
+}
+.review-item.got-it { border-left: 3px solid var(--green); }
+.review-item.missed { border-left: 3px solid var(--red); }
+.review-item.manual { border-left: 3px solid var(--gold); }
+.ri-q { font-size: 13px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
+.ri-a { font-family: var(--mono); font-size: 12px; color: var(--teal); }
+.ri-yours { font-family: var(--mono); font-size: 12px; color: var(--red); margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .training-hero, .module-wrap { padding-left: 20px; padding-right: 20px; }
+  .module-nav { padding: 0 20px; }
+  .quiz-container { padding: 32px 20px 60px; }
+  .top-nav { padding: 0 16px; }
+  .nav-brand { padding-right: 12px; }
+  .nav-btn { padding: 18px 12px; font-size: 12px; }
+  .score-grade { font-size: 72px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+  <div class="nav-brand">RCI</div>
+  <button class="nav-btn active" onclick="showScreen('training')">📖 Study Guide</button>
+  <button class="nav-btn" onclick="showScreen('quiz')">📝 Assessment</button>
+  <div class="nav-pill" id="nav-pill">30 Questions</div>
+</nav>
+
+<!-- ════════════════════════════════
+     SCREEN 1: TRAINING WIDGET
+════════════════════════════════ -->
+<div class="screen active" id="screen-training">
+
+  <div class="training-hero">
+    <div class="hero-tag">// Self-Guided Study Tool</div>
+    <h1 class="hero-title">Master <em>RCI</em> Before<br>Your First Day.</h1>
+    <p class="hero-sub">Flashcards, quick-reference tables, and scenario drills. Work through each module, then take the assessment.</p>
+  </div>
+
+  <div class="module-nav" id="moduleNav">
+    <button class="mod-tab active" onclick="switchModule('flashcards')">Flashcards</button>
+    <button class="mod-tab" onclick="switchModule('fees')">Fee Reference</button>
+    <button class="mod-tab" onclick="switchModule('tpschedule')">TP Schedule</button>
+    <button class="mod-tab" onclick="switchModule('windows')">Booking Windows</button>
+    <button class="mod-tab" onclick="switchModule('vvr')">VVR Tiers</button>
+    <button class="mod-tab" onclick="switchModule('scenarios')">Scenarios</button>
+  </div>
+
+  <div class="module-wrap">
+
+    <!-- FLASHCARDS -->
+    <div class="module-panel active" id="mod-flashcards">
+      <div class="deck-label">Concept Review — Tap to reveal answer</div>
+      <div class="flashcard-wrap">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+          <div class="fc-face fc-front">
+            <span class="fc-cat" id="fc-cat">Foundations</span>
+            <span class="fc-num" id="fc-num">1 / 50</span>
+            <p class="fc-q" id="fc-q">Who founded RCI, in what year, and who currently owns it?</p>
+            <span class="fc-tap">TAP TO REVEAL</span>
+          </div>
+          <div class="fc-face fc-back">
+            <span class="fc-cat" id="fc-cat-b">Foundations</span>
+            <p class="fc-a" id="fc-a">Jon & Christel DeHaan — 1974<span class="sub">Owned by Wyndham Destinations / Travel & Leisure Co. President: Olivier Chavy. Corporate HQ: Parsippany, NJ.</span></p>
+          </div>
+        </div>
+      </div>
+      <div class="deck-controls">
+        <button class="deck-btn" onclick="prevCard()">← Prev</button>
+        <div class="deck-progress" id="deck-progress">Card 1 of 24</div>
+        <button class="deck-btn" onclick="nextCard()">Next →</button>
+        <button class="deck-btn primary" onclick="shuffleCards()">Shuffle</button>
+      </div>
+    </div>
+
+    <!-- FEES REFERENCE -->
+    <div class="module-panel" id="mod-fees">
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-card-head">Weeks Membership (USD)</div>
+          <div class="ref-row"><span class="ref-label">1 Year</span><span class="ref-val gold">$109</span></div>
+          <div class="ref-row"><span class="ref-label">2 Years</span><span class="ref-val gold">$199</span></div>
+          <div class="ref-row"><span class="ref-label">3 Years</span><span class="ref-val gold">$279</span></div>
+          <div class="ref-row"><span class="ref-label">5 Years</span><span class="ref-val gold">$439</span></div>
+          <div class="ref-row"><span class="ref-label">10 Years</span><span class="ref-val gold">$768</span></div>
+          <div class="ref-row"><span class="ref-label">VRI 3-for-2</span><span class="ref-val gold">$200</span></div>
+          <div class="ref-row"><span class="ref-label">New Member Renewal 1yr</span><span class="ref-val">$85</span></div>
+          <div class="ref-row"><span class="ref-label">Reinstatement</span><span class="ref-val red">$49 + dues</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head teal">Points Membership (USD)</div>
+          <div class="ref-row"><span class="ref-label">1 Year</span><span class="ref-val teal">$134</span></div>
+          <div class="ref-row"><span class="ref-label">2 Years</span><span class="ref-val teal">$249</span></div>
+          <div class="ref-row"><span class="ref-label">3 Years</span><span class="ref-val teal">$348</span></div>
+          <div class="ref-row"><span class="ref-label">4 Years</span><span class="ref-val teal">$442</span></div>
+          <div class="ref-row"><span class="ref-label">5 Years</span><span class="ref-val teal">$539</span></div>
+          <div class="ref-row"><span class="ref-label">Platinum (1yr add-on)</span><span class="ref-val">$89</span></div>
+          <div class="ref-row"><span class="ref-label">Reinstatement</span><span class="ref-val red">$300</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head">Weeks Exchange Fees</div>
+          <div class="ref-row"><span class="ref-label">Standard Exchange</span><span class="ref-val gold">$299</span></div>
+          <div class="ref-row"><span class="ref-label">Exchange Plus (9TP/30k pts)</span><span class="ref-val">$999</span></div>
+          <div class="ref-row"><span class="ref-label">Exchange Plus (12TP/40k pts)</span><span class="ref-val">$1,299</span></div>
+          <div class="ref-row"><span class="ref-label">Exchange Plus (14TP/50k pts)</span><span class="ref-val">$1,599</span></div>
+          <div class="ref-row"><span class="ref-label">Home Week (7 nts)</span><span class="ref-val teal">No charge</span></div>
+          <div class="ref-row"><span class="ref-label">Home Resort (7 nts)</span><span class="ref-val">$50</span></div>
+          <div class="ref-row"><span class="ref-label">Vacation Village Internal</span><span class="ref-val gold">$199</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head teal">Points Exchange Fees</div>
+          <div class="ref-row"><span class="ref-label">1 Night</span><span class="ref-val teal">$59</span></div>
+          <div class="ref-row"><span class="ref-label">2 Nights</span><span class="ref-val teal">$79</span></div>
+          <div class="ref-row"><span class="ref-label">3 Nights</span><span class="ref-val teal">$139</span></div>
+          <div class="ref-row"><span class="ref-label">4 Nights</span><span class="ref-val teal">$209</span></div>
+          <div class="ref-row"><span class="ref-label">5 Nights</span><span class="ref-val teal">$249</span></div>
+          <div class="ref-row"><span class="ref-label">6 Nights</span><span class="ref-val teal">$269</span></div>
+          <div class="ref-row"><span class="ref-label">7–13 Nights</span><span class="ref-val teal">$279</span></div>
+          <div class="ref-row"><span class="ref-label">14+ Nights</span><span class="ref-val teal">$349</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head">Deposit & Points Mgmt</div>
+          <div class="ref-row"><span class="ref-label">Deposit Ext. – 1 Month</span><span class="ref-val">$49</span></div>
+          <div class="ref-row"><span class="ref-label">Deposit Ext. – 6 Months</span><span class="ref-val">$139</span></div>
+          <div class="ref-row"><span class="ref-label">Deposit Ext. – 12 Months</span><span class="ref-val">$159</span></div>
+          <div class="ref-row"><span class="ref-label">Combine Deposits (12mo)</span><span class="ref-val">$169</span></div>
+          <div class="ref-row"><span class="ref-label">Combine Deposits (24mo)</span><span class="ref-val">$249</span></div>
+          <div class="ref-row"><span class="ref-label">Points Saving Fee</span><span class="ref-val gold">$36 *</span></div>
+          <div class="ref-row"><span class="ref-label">Points Extension ≤30k</span><span class="ref-val">$109</span></div>
+          <div class="ref-row"><span class="ref-label">Points Extension 30k+</span><span class="ref-val">$159</span></div>
+          <div class="ref-row"><span class="ref-label">Points Rental (per pt)</span><span class="ref-val">$0.03</span></div>
+          <div class="ref-row"><span class="ref-label">Points for Weeks Deposit</span><span class="ref-val">$49</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head red">Last Call / Protection</div>
+          <div class="ref-row"><span class="ref-label">Last Call Studio/Hotel</span><span class="ref-val red">$309</span></div>
+          <div class="ref-row"><span class="ref-label">Last Call 1BR</span><span class="ref-val red">$339</span></div>
+          <div class="ref-row"><span class="ref-label">Last Call 2BR+</span><span class="ref-val red">$379</span></div>
+          <div class="ref-row"><span class="ref-label">TPP (early purchase)</span><span class="ref-val">$89</span></div>
+          <div class="ref-row"><span class="ref-label">TPP (late purchase)</span><span class="ref-val">$129</span></div>
+          <div class="ref-row"><span class="ref-label">Points Protection 5nts (early)</span><span class="ref-val">$89</span></div>
+          <div class="ref-row"><span class="ref-label">Guest Certificate</span><span class="ref-val gold">$109</span></div>
+          <div class="ref-row"><span class="ref-label">5-Year Guest Pass</span><span class="ref-val">$189</span></div>
+        </div>
+      </div>
+      <p style="font-family:var(--mono);font-size:11px;color:var(--dim);">* $36 Points Saving Fee only applies if ZERO points were used that year. If any points were used, remaining points save automatically for free.</p>
+    </div>
+
+    <!-- TP SCHEDULE -->
+    <div class="module-panel" id="mod-tpschedule">
+      <div class="ref-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="ref-card">
+          <div class="ref-card-head">Deposit TP Adjustment Schedule</div>
+          <div class="ref-row"><span class="ref-label">9 months to 2 years (271+ days)</span><span class="ref-val teal">100%</span></div>
+          <div class="ref-row"><span class="ref-label">6 to 9 months (181–270 days)</span><span class="ref-val">95%</span></div>
+          <div class="ref-row"><span class="ref-label">3 to 6 months (91–180 days)</span><span class="ref-val">90%</span></div>
+          <div class="ref-row"><span class="ref-label">1 to 3 months (31–90 days)</span><span class="ref-val gold">80%</span></div>
+          <div class="ref-row"><span class="ref-label">15 to 30 days</span><span class="ref-val red">60%</span></div>
+          <div class="ref-row"><span class="ref-label">14 days or less</span><span class="ref-val red">45%</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head teal">Two Types of Trading Power</div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+            <span style="color:var(--gold);font-weight:700;font-size:13px;">Deposit TP</span>
+            <span class="ref-label">Value assigned to your deposit when you place it. Dynamic — changes year to year based on demand, supply, and utilization at your resort.</span>
+          </div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:6px;border:none;">
+            <span style="color:var(--teal);font-weight:700;font-size:13px;">Exchange TP</span>
+            <span class="ref-label">Amount of TP needed to book specific inventory at the time of request. Dynamic — changes day to day. A resort's Exchange TP fluctuates with current demand.</span>
+          </div>
+        </div>
+      </div>
+      <div class="ref-card" style="max-width:600px;">
+        <div class="ref-card-head">3 Primary TP Factors</div>
+        <div class="ref-row"><span class="ref-label" style="color:var(--text);font-weight:600;">Demand</span><span class="ref-val" style="color:var(--muted);font-family:'Spectral',serif;font-size:12px;white-space:normal;">How many members want your deposit</span></div>
+        <div class="ref-row"><span class="ref-label" style="color:var(--text);font-weight:600;">Supply</span><span class="ref-val" style="color:var(--muted);font-family:'Spectral',serif;font-size:12px;white-space:normal;">How many similar deposits already exist</span></div>
+        <div class="ref-row"><span class="ref-label" style="color:var(--text);font-weight:600;">Utilization</span><span class="ref-val" style="color:var(--muted);font-family:'Spectral',serif;font-size:12px;white-space:normal;">How many similar deposits confirmed historically</span></div>
+      </div>
+    </div>
+
+    <!-- BOOKING WINDOWS -->
+    <div class="module-panel" id="mod-windows">
+      <div class="ref-card" style="margin-bottom:20px;">
+        <div class="ref-card-head">RCI Points — 5 Reservation Windows</div>
+        <div class="ref-row" style="flex-direction:column;gap:4px;align-items:flex-start;padding:14px 18px;">
+          <span style="color:var(--muted);font-size:11px;font-family:var(--mono);letter-spacing:1px;">WINDOW · TIMING · WHO · AVAILABILITY</span>
+        </div>
+        <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span style="color:var(--text);font-weight:700;">RCI Weeks</span>
+          <span class="ref-label">24–48 months · Weeks-affiliated inventory · Min 7 nts, max 21 nts</span>
+        </div>
+        <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span style="color:var(--teal);font-weight:700;">Home Week</span>
+          <span class="ref-label">13–12 months · Fixed-week owners at their home resort · 7-night stay only</span>
+        </div>
+        <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span style="color:var(--teal);font-weight:700;">Home Resort</span>
+          <span class="ref-label">12–11 months · All resort owners at their home property · Nightly, max 21 nts</span>
+        </div>
+        <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span style="color:var(--teal);font-weight:700;">Home Group</span>
+          <span class="ref-label">11–10 months · Owners across multiple sites from same developer (e.g., all VVR owners) · Nightly, max 21 nts</span>
+        </div>
+        <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:4px;border:none;">
+          <span style="color:var(--text);font-weight:700;">Standard</span>
+          <span class="ref-label">10 months or less · Open to ALL RCI Points members · Nightly, max 21 nts</span>
+        </div>
+      </div>
+      <div class="ref-card" style="max-width:480px;">
+        <div class="ref-card-head red">Cash Vacation Windows</div>
+        <div class="ref-row"><span class="ref-label">Extra Vacations</span><span class="ref-val">2–540 days before check-in, from $399/wk</span></div>
+        <div class="ref-row"><span class="ref-label">Last Call</span><span class="ref-val red">2–45 days before check-in, from $309/wk</span></div>
+      </div>
+    </div>
+
+    <!-- VVR TIERS -->
+    <div class="module-panel" id="mod-vvr">
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-card-head">VVR Internal Exchange Fees</div>
+          <div class="ref-row"><span class="ref-label">Standard (Weeks only)</span><span class="ref-val gold">$199</span></div>
+          <div class="ref-row"><span class="ref-label">Plus / Premier — first 24 months</span><span class="ref-val gold">$99</span></div>
+          <div class="ref-row"><span class="ref-label">Plus — after 24 months</span><span class="ref-val">$139</span></div>
+          <div class="ref-row"><span class="ref-label">Premier — after 24 months</span><span class="ref-val">$119</span></div>
+          <div class="ref-row"><span class="ref-label">FREE Exchange (Plus/Premier, first 24mo)</span><span class="ref-val teal">$0 once</span></div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head teal">Plus & Premier — 4 Pillars</div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:3px;">
+            <span style="color:var(--gold);font-weight:700;">1. Priority Privileges</span>
+            <span class="ref-label">Priority inventory access · Platinum Preview Sales · Priority Answer</span>
+          </div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:3px;">
+            <span style="color:var(--gold);font-weight:700;">2. Exclusive Sales & Savings</span>
+            <span class="ref-label">Free internal exchanges · 25% Guest Certificate discount · 10% Extra Vacations discount · Free Ongoing Searches</span>
+          </div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:3px;">
+            <span style="color:var(--gold);font-weight:700;">3. New Travel Benefits</span>
+            <span class="ref-label">Exclusive hotel/car/cruise pricing with best price guarantees · Activities & attractions savings · Shopping deals</span>
+          </div>
+          <div class="ref-row" style="flex-direction:column;align-items:flex-start;gap:3px;border:none;">
+            <span style="color:var(--gold);font-weight:700;">4. Upgrades & Extras</span>
+            <span class="ref-label">RCI Bonus Week Certificates · Free unit upgrades · Additional year on points extensions · Free points transfers</span>
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head">Vacatia / Berkley Acquisition</div>
+          <div class="ref-row"><span class="ref-label">Acquired</span><span class="ref-val gold">Jan 2, 2025</span></div>
+          <div class="ref-row"><span class="ref-label">Acquired by</span><span class="ref-val">Vacatia, Inc.</span></div>
+          <div class="ref-row"><span class="ref-label">Also acquired</span><span class="ref-val">Daily Management, Inc.</span></div>
+          <div class="ref-row"><span class="ref-label">CEO</span><span class="ref-val">Caroline Shin</span></div>
+          <div class="ref-row"><span class="ref-label">HQ</span><span class="ref-val">2626 E Oakland Blvd, Fort Lauderdale</span></div>
+          <div class="ref-row"><span class="ref-label">Combined associates</span><span class="ref-val">2,500+</span></div>
+          <div class="ref-row"><span class="ref-label">Owner families</span><span class="ref-val">460,000+</span></div>
+          <div class="ref-row"><span class="ref-label">Financed by</span><span class="ref-val">Fairfax Financial / Hamblin Watsa</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENARIOS -->
+    <div class="module-panel" id="mod-scenarios">
+      <div id="scenario-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 2: ASSESSMENT
+════════════════════════════════ -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-progress-wrap" id="quizProgressWrap">
+    <div class="progress-label" id="progressLabel">Question 1 of 30</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:3.3%"></div></div>
+  </div>
+
+  <div class="quiz-container">
+    <div class="quiz-header" id="quizIntro">
+      <div class="quiz-tag">// Certification Assessment</div>
+      <h2 class="quiz-title">RCI <em>Knowledge</em><br>Assessment</h2>
+      <div class="quiz-meta">
+        <div class="qm-item">Questions <span>30</span></div>
+        <div class="qm-item">Types <span>16 MC · 8 Fill-in-Blank · 6 Short Answer</span></div>
+        <div class="qm-item">Difficulty <span>Medium</span></div>
+        <div class="qm-item">Passing Score <span>70%</span></div>
+      </div>
+      <p style="margin-top:20px;color:var(--muted);font-family:'Spectral',serif;font-weight:300;font-size:15px;line-height:1.7;">Answer all questions. Multiple choice and fill-in-blank are scored automatically. Short answer questions show a model answer for self-grading. When ready, click Submit to see your results.</p>
+      <button class="start-btn" onclick="startQuiz()">Begin Assessment →</button>
+    </div>
+
+    <div id="quizQuestions" style="display:none;"></div>
+
+    <div class="quiz-submit-wrap" id="quizSubmitWrap">
+      <button class="submit-btn" onclick="submitQuiz()">Submit Assessment →</button>
+    </div>
+
+    <div class="score-screen" id="scoreScreen"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════
+   FLASHCARD DATA
+══════════════════════════ */
+const cards = [
+  // ── FOUNDATIONS ──
+  { cat:"Foundations", q:"Who founded RCI, in what year, and who currently owns it?", a:"Jon & Christel DeHaan — 1974 in Indiana", sub:"Now owned by Wyndham Destinations / Travel & Leisure Co. President: Olivier Chavy. Corporate HQ: Parsippany, NJ. Membership office: Carmel, IN." },
+  { cat:"Foundations", q:"What are RCI's official network stats?", a:"3,600+ resorts · 100+ countries · 3M+ members · ~1M exchanges/year · 6M nights · 250M travelers since 1974", sub:"Tagline: 'The New Shape of Travel.' Competitor: Interval International (II)." },
+  { cat:"Foundations", q:"What is the core concept of the RCI exchange?", a:"A member deposits their vacation time into RCI, receives trading currency (TPUs or Points), and uses that currency to book at a different resort — paying only an exchange fee, not hotel rates.", sub:"RCI acts as a marketplace between resort owners worldwide." },
+  { cat:"Foundations", q:"Who qualifies for an RCI membership?", a:"Only owners of a timeshare at an RCI-affiliated resort. Membership cannot be obtained without ownership.", sub:"Home resort confirms ownership. Marriott uses Interval International. Disney uses internal exchange only." },
+  { cat:"Foundations", q:"How does a new member register for an RCI.com account?", a:"Step 1: Visit RCI.com. Step 2: Click Register in the Sign In/Register box (top right). Step 3: Complete 4 steps for immediate access.", sub:"Username must be unique. Tip: add numbers if name is taken. Password recovery: Forgot Username or Password link under the Sign In button." },
+  { cat:"Foundations", q:"What are the key benefits of a digital RCI account?", a:"24/7 account access · Exchange vacation options · Exclusive pricing · Travel benefits · Cash vacation options", sub:"Accessible from any device. Members can manage deposits, book vacations, check balances, and update info online." },
+  { cat:"Foundations", q:"Name RCI's main vacation product types.", a:"Exchange Vacations · Extra Vacations (cash, 2–540 days) · Last Call (cash, 2–45 days) · Nightly Stays (Points only) · All-Inclusive · Currency+Cash", sub:"Also via RCI Travel: Hotels, Cruises, Flights, Car Rentals, Activities (345,000+), Packaged Tours, Shopping." },
+  { cat:"Foundations", q:"Which major brands are RCI-affiliated vs. NOT affiliated?", a:"Affiliated: Hilton Grand Vacations, Club Wyndham, Bluegreen, Holiday Inn Club, Vacation Village/Vacatia, Sports Illustrated Resorts, Vidanta, Grand Palladium, Hotel Xcaret, Massanutten, and 30+ others.", sub:"NOT in RCI: Marriott Vacation Club, Hyatt Residence Club (use Interval International). Disney Vacation Club (internal only)." },
+
+  // ── RCI WEEKS ──
+  { cat:"Weeks", q:"What is the full Deposit Trading Power Adjustment Schedule?", a:"271+ days = 100% · 181–270 days = 95% · 91–180 days = 90% · 31–90 days = 80% · 15–30 days = 60% · ≤14 days = 45%", sub:"The 9-month/271-day deadline is the most important Weeks rule. Earlier deposits always maximize options." },
+  { cat:"Weeks", q:"What is the difference between Deposit TP and Exchange TP?", a:"Deposit TP = value assigned at time of deposit (dynamic year-to-year). Exchange TP = TP required to confirm specific inventory right now (dynamic day-to-day).", sub:"Both values fluctuate independently. A resort that cost 30 TP last month may cost 35 TP today." },
+  { cat:"Weeks", q:"What are the 3 primary factors driving Trading Power?", a:"Demand · Supply · Utilization", sub:"Secondary: unit type & size, timing of deposit, comment card score, season owned." },
+  { cat:"Weeks", q:"What is a Deposit Credit and how is it calculated?", a:"The TP difference when a member's exchange costs less than their deposit. Example: 42 TP deposit – 22 TP exchange = 20 TP Deposit Credit.", sub:"Credits return to the account and can be used toward another vacation booking or combined with future deposits." },
+  { cat:"Weeks", q:"What is the rule on combining deposits?", a:"Any number of deposits and/or Deposit Credits can be combined in one transaction. No limit.", sub:"Fee: $169 (12-month expiration) or $249 (24-month expiration). Fee charged each time a combining transaction occurs." },
+  { cat:"Weeks", q:"What are the Exchange Plus tiers and requirements?", a:"9 TP / 30,000 pts = $999 · 12 TP / 40,000 pts = $1,299 · 14 TP / 50,000 pts = $1,599", sub:"Exchange Plus unlocks premium inventory requiring higher TP than a standard deposit provides." },
+  { cat:"Weeks", q:"What is the difference between a Fixed week and a Floating week?", a:"Fixed = same unit, same week number, same resort every year. Floating = flexible booking within an assigned season or color band (Red/White/Blue).", sub:"Floating owners must contact their home resort for deposit details each year. Some resorts deposit on the owner's behalf." },
+  { cat:"Weeks", q:"What are the standard Weeks membership fee tiers?", a:"1yr=$109 · 2yr=$199 · 3yr=$279 · 5yr=$439 · 10yr=$768 · VRI 3-for-2=$200", sub:"New Member Renewal (<1yr tenure): 1yr=$85, 2yr=$159, 3yr=$219, 5yr=$349. Reinstatement after cancellation: $49 + dues." },
+
+  // ── RCI POINTS ──
+  { cat:"Points", q:"What do Points members actually own? Two possible scenarios.", a:"Scenario A: Own a specific week at a resort — assigned an annual Point value each year. Scenario B: Own an annual allotment of Points with no underlying specific week.", sub:"Both are valid Points memberships. The distinction matters for Points for Deposit eligibility and how TP is calculated." },
+  { cat:"Points", q:"What is the auto-save rule for unused RCI Points?", a:"Used ANY points that year = remaining points save FREE automatically. Used ZERO points = $36 Saving Fee applies.", sub:"Most commonly misunderstood rule. Always ask 'did you use any points this year?' before quoting the $36 fee." },
+  { cat:"Points", q:"What must be true for a member to borrow Points from next year?", a:"Membership dues must be paid in full through that next Use Year.", sub:"Borrowing is a trade-off: more points now, fewer next year. Good for a one-time large trip." },
+  { cat:"Points", q:"What is the cap on renting additional RCI Points, and what does it cost?", a:"Up to 50% of annual allotment per transaction · $0.03 per point", sub:"Example: 40,000-point allocation = max 20,000 rentable = $600. Good alternative to borrowing." },
+  { cat:"Points", q:"What is Points for Deposit, and who CANNOT use it?", a:"Allows Weeks owners to deposit their interval into a Points account, converting it to Point value. Fee: $49.", sub:"CANNOT be used by: club-type ownerships (clubs never participate), or owners at resorts that have opted out. Always verify first." },
+  { cat:"Points", q:"What is the Platinum extension advantage for Points members?", a:"Standard: pay $109–$159 to extend points 1 year. Platinum: same fee — but extends 2 additional years.", sub:"Effectively doubles extension value at no extra cost. Major Platinum upsell talking point." },
+  { cat:"Points", q:"How many vacations can a Points member take per year?", a:"As many as they like — no annual limit, provided they have sufficient Points.", sub:"Key flexibility advantage over Weeks. With enough points: multiple short stays, weekends, or international exchanges in one year." },
+  { cat:"Points", q:"What are the Points membership fee tiers?", a:"1yr=$134 · 2yr=$249 · 3yr=$348 · 4yr=$442 · 5yr=$539", sub:"Platinum add-on: 1yr=$89 up to 5yr=$322. Reinstatement after cancellation: $300. CAD pricing ~32% higher." },
+
+  // ── BOOKING & PRODUCTS ──
+  { cat:"Booking", q:"Name all 5 RCI Points Reservation Windows in order (earliest to latest).", a:"1. RCI Weeks (24–48mo) 2. Home Week (13–12mo) 3. Home Resort (12–11mo) 4. Home Group (11–10mo) 5. Standard (10mo or less)", sub:"VVR owners get priority at all Vacation Village properties during the Home Group window — before inventory opens to all 3M+ members." },
+  { cat:"Booking", q:"What is an Extra Vacation and when can it be booked?", a:"A cash purchase of a resort week without depositing any vacation currency. Bookable 2–540 days before check-in, from $399/week.", sub:"Best Price Guarantee applies. No exchange deposit required. Great for a second vacation or when no deposit is available." },
+  { cat:"Booking", q:"What is a Last Call Vacation — and who can book one?", a:"Last-minute week-long getaways, 2–45 days before check-in. From $309/studio, $339/1BR, $379/2BR+.", sub:"CRITICAL: bookable regardless of whether a member has a Week or Points remaining. Zero-balance members CAN book Last Call. Points members can also use as few as 9,000 points." },
+  { cat:"Booking", q:"What is Currency + Cash?", a:"Using RCI Points or TPUs to buy down the cost of a hotel or resort on top of cash pricing. All inventory shows regardless of price.", sub:"Different from a full exchange — no deposit required, member chooses how much currency to apply. Like using miles for a partial discount." },
+  { cat:"Booking", q:"What is an All-Inclusive Vacation through RCI?", a:"A resort where food, drinks, and activities are bundled. Bookable as an Exchange or Extra Vacation.", sub:"RCI exchange fee covers the unit only. All-inclusive fee is set by the RESORT, collected at check-in. Always direct members to call the resort for the exact rate." },
+  { cat:"Booking", q:"What is a Nightly Stay and who can use it?", a:"Points members only. Book 1–21 nights at participating resorts instead of full weeks.", sub:"Exchange fees calculated by stay length ($59–$349). Opens the network to weekend trips and multi-stop itineraries not possible with Weeks." },
+  { cat:"Booking", q:"What RCI Travel products exist beyond resort exchanges?", a:"Flights · Car Rentals · Hotels (600,000+ with best price guarantee) · Cruises · Activities (345,000+) · Packaged Tours · Shopping", sub:"Cruise partners: Royal Caribbean, Carnival, Celebrity, Norwegian, Princess, Holland America, Oceania, Avalon, Disney. 20,000 pts or 7 TPUs = up to $1,200 off per stateroom." },
+
+  // ── FEES & PROTECTION ──
+  { cat:"Fees", q:"What does RCI collect vs. what does the resort collect?", a:"RCI collects: exchange/booking fees, Points or TP, Platinum/renewal, Guest Certificates, protection plans. Resort collects: mandatory resort fees and all-inclusive fees.", sub:"Rental fees (Extra Vacations/Last Call) shown pre-tax — tax added at checkout, fully refunded if cancelled." },
+  { cat:"Fees", q:"What are the Trading Power Protection tiers?", a:"Early (≤30 days from confirmation AND ≥15 days before check-in): $89. Late (31+ days from confirmation OR ≤14 days before check-in): $129.", sub:"Locks in deposit TP value even if vacation is cancelled or dates change." },
+  { cat:"Fees", q:"What are the Points Protection tiers?", a:"Early: 1–2nts=$69, 3–4nts=$79, 5+nts=$89. Late: 1–2nts=$109, 3–4nts=$119, 5+nts=$129.", sub:"Guarantees 100% refund of points if vacation doesn't happen. Early = ≤30 days from confirmation AND ≥15 days before check-in." },
+  { cat:"Fees", q:"What are the deposit management fees?", a:"Ext 1mo=$49 · Ext 3mo=$99 · Ext 6mo=$139 · Ext 12mo=$159 · Combine 12mo=$169 · Combine 24mo=$249 · Transfer=$98 · Restore=$69", sub:"Deposit management tools preserve a member's investment when they can't travel as planned." },
+  { cat:"Fees", q:"What is a paid-through date and how does it differ from an expiration date?", a:"Paid-through date = last day dues have been paid. Account goes inactive the NEXT day if not renewed.", sub:"Always reference paid-through dates (visible in Account Summary on RCI.com). After 120 days inactive: full cancellation. Weeks reinstatement=$49; Points=$300." },
+  { cat:"Fees", q:"What is the 120-day cancellation rule?", a:"A lapsed membership is FULLY CANCELLED if not renewed within 120 days. After that: Weeks=$49+dues, Points=$300+dues to reinstate.", sub:"Within 120 days: renew normally, no extra fee. Use urgency messaging as soon as a lapse is mentioned." },
+
+  // ── GUEST CERTIFICATES ──
+  { cat:"Guest Certs", q:"What is an RCI Guest Certificate — and what is the critical age rule?", a:"Allows a friend or family member to check in to a vacation booked through the member's account. Both the guest AND the member must be at least 21 years old to check in.", sub:"Cost: $109 single use · $189 five-year pass. Valid on: exchange vacations, Extra Vacations, Last Call, AND RCI Cruise vacations." },
+  { cat:"Guest Certs", q:"How does a member purchase a Guest Certificate at time of booking?", a:"Step 1: Find the vacation. Step 2: Follow standard checkout. Step 3: Select 'Add Guest Certificate' when prompted and provide guest details.", sub:"If already booked: Trips tab → Confirmed → Add a Guest Certificate → select vacation → Create Guest Certificate → checkout. Member sets it up; guest only needs their ID at check-in." },
+  { cat:"Guest Certs", q:"What restrictions apply to Guest Certificates?", a:"May only be used by the individual(s) named on the certificate. Cannot be transferred to another person. Guest and member must both be 21+.", sub:"The member must set up the certificate — it cannot be self-arranged by the guest. Works on all vacation types including cruises." },
+
+  // ── VVR / VACATIA ──
+  { cat:"VVR", q:"What happened to the Berkley Group on January 2, 2025?", a:"Acquired by Vacatia, Inc. along with Daily Management, Inc. CEO: Caroline Shin. HQ: 2626 E Oakland Blvd, Fort Lauderdale.", sub:"Financed by Fairfax Financial (Hamblin Watsa). Combined: 2,500+ associates, 460,000+ owners, 11,000+ units, 13 states. Top-5 vacation ownership company in the U.S." },
+  { cat:"VVR", q:"What is Vacatia's philosophy about the acquired resorts?", a:"Preserve each resort's unique identity, owner community, and culture — no forced rebranding or uniformity.", sub:"Strategy: drive new owner growth, increased rental revenues, and property renovations while keeping the independent community feel." },
+  { cat:"VVR", q:"What are the VVR internal exchange fee tiers?", a:"Standard (Weeks): $199 · Plus/Premier first 24mo: $99 · Plus after 24mo: $139 · Premier after 24mo: $119 · 1 FREE (Plus/Premier, first 24mo)", sub:"Once FREE exchange is used, it disappears from all systems (Guide Portal, CEP, RCI.com). Cannot be re-added." },
+  { cat:"VVR", q:"What are the 4 pillars of VVR Plus and Premier benefits?", a:"1. Priority Privileges 2. Exclusive Sales & Savings 3. New Travel Benefits 4. Upgrades & Extras", sub:"Pillar 1: priority inventory, preview sales, priority answer. P2: free/discounted exchanges, 25% GC discount, 10% Extra Vacations, free ongoing searches. P3: exclusive hotel/car/cruise pricing. P4: bonus weeks, free upgrades, extra extension year, free transfers." },
+  { cat:"VVR", q:"Which VVR/Vacatia properties hold RCI Gold Crown status?", a:"The Berkley, Orlando (FL) · Vacation Village in the Berkshires (Hancock, MA)", sub:"Gold Crown = highest RCI designation. Owners receive higher Deposit TP, opening better exchange options across 3,600+ resorts." },
+  { cat:"VVR", q:"Name VVR resort portfolio by region.", a:"Las Vegas: Grandview, The Berkley LV, Cliffs at Peace Canyon. Orlando: The Berkley (Gold Crown), VV at Parkway, Grand Lake. Berkshires: VV in Berkshires (Gold Crown), Berkshire Mountain Lodge.", sub:"South Florida: Weston, Bonaventure, Mizner Place, Palm Beach Shores, Ft. Lauderdale Beach, Silver Seas, Canada House, Lighthouse Cove, Surfsider, Enchanted Isle. Virginia: VV at Williamsburg, The Colonies, Patriots Inn." },
+  { cat:"VVR", q:"What is the difference between Plus and Premier after 24 months?", a:"Both share same 4-pillar benefits. Premier has lower internal exchange rate: $119 vs Plus's $139.", sub:"Both get a customized RCI.com portal showing their tier, points balance, and exclusive Plus/Premier offers." },
+
+  // ── RESORT RATINGS ──
+  { cat:"Ratings", q:"What are the three RCI Resort Recognition tiers?", a:"Gold Crown Resort® (highest) · Silver Crown Resort® (middle) · RCI Hospitality® Award (entry-level)", sub:"All based on annual member comment card surveys: unit housekeeping, maintenance, hospitality, check-in/out, and facilities. Gold Crown also requires a separate physical facilities evaluation." },
+  { cat:"Ratings", q:"Why does a Gold Crown rating matter to a Weeks owner?", a:"Gold Crown owners receive HIGHER Deposit Trading Power, which unlocks more exchange options and more premium resorts across the network.", sub:"Members can filter RCI.com search results by award level. Higher-rated resorts are in higher demand — always recommend booking early." },
+
+  { cat:"Foundations", q:"What is RCI's tagline, and approximately how many people have traveled with RCI since its founding?", a:"Tagline: 'The New Shape of Travel.' Over 250 million people have traveled with RCI since 1974.", sub:"~1 million exchanges per year, generating approximately 6 million nights of vacations. RCI remains the world's largest vacation exchange network." },
+];
+
+let cardIdx = 0;
+let cardOrder = cards.map((_,i)=>i);
+
+function renderCard() {
+  const c = cards[cardOrder[cardIdx]];
+  document.getElementById('fc-cat').textContent = c.cat;
+  document.getElementById('fc-cat-b').textContent = c.cat;
+  document.getElementById('fc-num').textContent = `${cardIdx+1} / ${cards.length}`;
+  document.getElementById('fc-q').textContent = c.q;
+  document.getElementById('fc-a').innerHTML = c.a + (c.sub ? `<span class="sub">${c.sub}</span>` : '');
+  document.getElementById('deck-progress').textContent = `Card ${cardIdx+1} of ${cards.length}`;
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+}
+function flipCard() { document.getElementById('flashcard').classList.toggle('flipped'); }
+function nextCard() { cardIdx = (cardIdx+1)%cards.length; renderCard(); }
+function prevCard() { cardIdx = (cardIdx-1+cards.length)%cards.length; renderCard(); }
+function shuffleCards() {
+  for(let i=cardOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cardOrder[i],cardOrder[j]]=[cardOrder[j],cardOrder[i]];}
+  cardIdx=0; renderCard();
+}
+
+/* ══════════════════════════
+   SCENARIOS
+══════════════════════════ */
+const scenarios = [
+  { badge:"weeks", label:"WEEKS", q:"A member deposited their week 2 months (60 days) before check-in. What percentage of Trading Power do they retain, and what's the lesson?", a:"60 days = 31–90 days = <strong>80% of TP retained</strong>. They lose 20% of their full value. Best practice: deposit at least 9 months (271 days) ahead for 100%. If they've already deposited late, Trading Power Protection ($89–$129) prevents further loss if they need to cancel." },
+  { badge:"points", label:"POINTS", q:"A Points member used 30,000 of their 50,000 annual points. The year is ending. What happens to the remaining 20,000?", a:"Because they <em>used</em> points during the year, the remaining 20,000 automatically save to next Use Year at <strong>no charge</strong>. The $36 fee ONLY applies if they used zero points the entire year." },
+  { badge:"points", label:"POINTS", q:"A member wants to book a resort requiring 60,000 points. They only have 40,000. What are their options?", a:"Three options: (1) <strong>Rent up to 50%</strong> of annual allotment at $0.03/pt — if allocation is ≥40k, they can rent up to 20,000 = <span class='fee'>$600</span>. (2) <strong>Borrow</strong> from next Use Year, if dues are paid through that year. (3) <strong>Extend or save</strong> unused points from a prior year if available. Renting avoids touching next year's balance." },
+  { badge:"vvr", label:"VVR", q:"A VVR Plus member is in month 20 of their membership and wants to book at another Vacation Village property. What are their options?", a:"Still within 24 months, so they pay <strong>$99</strong> for a discounted internal exchange. If they haven't used their 1 FREE internal exchange yet, that option is available at <span class='fee'>$0</span> — but only for eligible resorts. After month 24, the rate increases to $139 for Plus members." },
+  { badge:"vvr", label:"VVR", q:"A VVR Plus member at month 26 insists they have a free exchange available. How do you handle it?", a:"The 1 FREE internal exchange is only available within the <strong>first 24 months</strong> of Plus or Premier membership. At month 26, that benefit has expired. However, as a Plus member they still pay <strong>$139</strong> — a meaningful discount vs. the standard $299. Acknowledge their frustration, clarify the 24-month window, and reframe the savings they do still receive." },
+  { badge:"weeks", label:"WEEKS", q:"A Weeks member combined three deposits: 15 TP + 2 TP + 7 TP. What is their new combined TP, and what did it cost?", a:"Combined TP = <strong>24 TP</strong>. Cost: <span class='fee'>$169</span> (12-month expiration) or <span class='fee'>$249</span> (24-month expiration). There is no limit to the number of deposits or credits combined in one transaction." },
+  { badge:"general", label:"GENERAL", q:"A member's Points account fully cancelled 5 months ago (past 120 days). They want to rejoin. What does it cost?", a:"<strong>$300 reinstatement fee</strong> plus new annual membership dues (starting at $134 for 1 year). The 120-day grace window is closed. Use urgency messaging proactively: 'Renew before 120 days and there is no reinstatement fee at all.'" },
+  { badge:"general", label:"GENERAL", q:"A member asks: 'Can I use some of my points toward a hotel?' Explain Currency + Cash.", a:"Yes — Currency + Cash lets members use their RCI Points or TPUs to <strong>buy down the cost</strong> of hotel stays and resort bookings on top of cash pricing. All available inventory shows regardless of price, and they choose how much currency to apply. It's like using airline miles for a partial discount — they keep cash cost lower without doing a full exchange." },
+  { badge:"general", label:"GENERAL", q:"A member with a zero Points balance calls asking if there's anything they can book. What do you offer?", a:"Yes — <strong>Last Call Vacations</strong> are explicitly bookable regardless of whether a member has a Week or Points remaining. Available within 45 days of check-in, from $309/studio, $339/1BR, $379/2BR+. Also offer <strong>Extra Vacations</strong> (2–540 days out, from $399). Both are cash purchases that don't require any vacation currency." },
+  { badge:"general", label:"GENERAL", q:"A member wants to give their vacation to their 19-year-old daughter as a gift. Can they use a Guest Certificate?", a:"<strong>No.</strong> Guest Certificates require both the guest AND the member to be at least <strong>21 years old</strong> to check in. A 19-year-old cannot use a Guest Certificate regardless of the circumstances. The member would need to check in themselves, or wait until their daughter is 21." },
+  { badge:"points", label:"POINTS", q:"A member insists the $36 Points Saving Fee applies to their account. They used 10,000 of their 40,000 annual points. Do they owe $36?", a:"<strong>No.</strong> Because they used some points that year (10,000), the remaining 30,000 automatically save to next Use Year at no charge. The $36 fee ONLY applies when zero points were used the entire year. This is a common misconception — always clarify before charging." },
+  { badge:"weeks", label:"WEEKS", q:"A member asks what fees RCI charges vs. what the resort charges. Break it down.", a:"<strong>RCI collects:</strong> exchange/booking fees, Points or TP, Platinum membership, renewals, Guest Certificates, protection plans. <strong>The Resort collects:</strong> mandatory resort fees and all-inclusive fees (collected at check-in, set by the resort, vary by length of stay/guest count/amenities). Rental fees (Extra Vacations/Last Call) are shown pre-tax — sales tax added at checkout and fully refunded if cancelled." },
+];
+
+function renderScenarios() {
+  const el = document.getElementById('scenario-list');
+  el.innerHTML = scenarios.map((s,i)=>`
+    <div class="scenario-card">
+      <div class="sc-header" onclick="toggleScenario(${i})">
+        <span class="sc-badge ${s.badge}">${s.label}</span>
+        <span class="sc-q">${s.q}</span>
+        <span class="sc-chevron" id="chev-${i}">›</span>
+      </div>
+      <div class="sc-answer" id="ans-${i}">${s.a}</div>
+    </div>`).join('');
+}
+function toggleScenario(i) {
+  const ans = document.getElementById(`ans-${i}`);
+  const chev = document.getElementById(`chev-${i}`);
+  ans.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+/* ══════════════════════════
+   MODULE SWITCHING
+══════════════════════════ */
+function switchModule(id) {
+  document.querySelectorAll('.module-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.mod-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`mod-${id}`).classList.add('active');
+  const tabs = document.querySelectorAll('.mod-tab');
+  const map = ['flashcards','fees','tpschedule','windows','vvr','scenarios'];
+  tabs[map.indexOf(id)].classList.add('active');
+}
+
+function showScreen(s) {
+  document.querySelectorAll('.screen').forEach(sc=>sc.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`screen-${s}`).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  btns[s==='training'?0:1].classList.add('active');
+}
+
+/* ══════════════════════════
+   QUIZ DATA
+══════════════════════════ */
+const questions = [
+  // ── MULTIPLE CHOICE ──
+  { type:'mc', text:'RCI was founded in what year, and by whom?', opts:['1968 by Wyndham Hotels','1974 by Jon & Christel DeHaan','1980 by Marriott International','1974 by Hilton Grand Vacations'], correct:1,
+    explain:'RCI was founded in 1974 by Jon and Christel DeHaan in Indiana. Now owned by Wyndham Destinations / Travel & Leisure Co. President: Olivier Chavy.' },
+  { type:'mc', text:'What determines whether a member gets RCI Weeks or RCI Points?', opts:['Their personal preference','The price they paid for their timeshare','Their home resort\'s affiliation with RCI','Whether they own a fixed or floating week'], correct:2,
+    explain:'The home resort\'s affiliation determines the membership type. Some resorts are Weeks-only, some Points-only, and some are dual-affiliated. The member has no choice in the matter.' },
+  { type:'mc', text:'A Weeks member deposits their week 200 days before check-in. What percentage of Trading Power do they retain?', opts:['100%','95%','90%','80%'], correct:1,
+    explain:'200 days = 6 to 9 months (181–270 days) before check-in = 95% retained. Full 100% requires 271+ days (9 months or more).' },
+  { type:'mc', text:'What is the standard RCI Weeks exchange fee for a booking made on RCI.com or by phone?', opts:['$199','$249','$279','$299'], correct:3,
+    explain:'Standard Weeks exchange fee is $299. VVR Standard internal exchange is $199 (member benefit). Home Week (7 nights) is no charge.' },
+  { type:'mc', text:'An RCI Points member books a 6-night stay. What is the exchange fee?', opts:['$249','$269','$279','$349'], correct:1,
+    explain:'Points exchange fees: 1nt=$59, 2nts=$79, 3nts=$139, 4nts=$209, 5nts=$249, 6nts=$269, 7–13nts=$279, 14+=$349.' },
+  { type:'mc', text:'Which of the following correctly describes the auto-save rule for unused RCI Points?', opts:['Unused points always save free, no fee ever','Unused points always require the $36 Saving Fee','If the member used ANY points that year, remaining points save free; $36 only applies if they used ZERO','If the member used fewer than 50% of points, the $36 fee applies'], correct:2,
+    explain:'Critical: if ANY points were used during the year, remaining points save automatically at no charge. The $36 fee only applies when zero points were used the entire year.' },
+  { type:'mc', text:'A Last Call Vacation can be booked by a member who has:', opts:['At least 9,000 Points remaining','At least 1 week deposited','Any amount — even zero Points or Weeks remaining','Only Platinum membership'], correct:2,
+    explain:'Last Call Vacations are explicitly bookable regardless of whether a member has a Week or Points remaining in their account. Zero-balance members can book Last Call.' },
+  { type:'mc', text:'What happened to The Berkley Group on January 2, 2025?', opts:['It merged with Interval International','It was acquired by Vacatia, Inc.','It filed for Chapter 11 bankruptcy','It was purchased by Club Wyndham'], correct:1,
+    explain:'Vacatia, Inc. (CEO: Caroline Shin) acquired both The Berkley Group and Daily Management, Inc. on January 2, 2025. Financed by Fairfax Financial Holdings (Hamblin Watsa).' },
+  { type:'mc', text:'What is the minimum age requirement to check in using an RCI Guest Certificate?', opts:['18 years old','19 years old','21 years old','25 years old'], correct:2,
+    explain:'Both the guest AND the member must be at least 21 years old to check in using a Guest Certificate. A 19-year-old cannot use a Guest Certificate under any circumstances.' },
+  { type:'mc', text:'The Extra Vacations booking window allows bookings made:', opts:['Within 45 days of check-in only','2 to 90 days before check-in','2 to 540 days before check-in','30 to 365 days before check-in'], correct:2,
+    explain:'Extra Vacations: 2 to 540 days before check-in, starting at $399/week. Last Call is the shorter window: 2–45 days, from $309. Don\'t confuse the two.' },
+  { type:'mc', text:'The Exchange Plus tier requiring 9 Trading Power / 30,000 Points costs:', opts:['$399','$599','$799','$999'], correct:3,
+    explain:'Exchange Plus tiers: 9TP/30k pts = $999 · 12TP/40k pts = $1,299 · 14TP/50k pts = $1,599. Compare to standard exchange: $299.' },
+  { type:'mc', text:'VVR Plus and Premier members receive 1 FREE internal exchange. This benefit is available:', opts:['Forever, with no time limit','Within the first 12 months of membership','Within the first 24 months of membership','Only if they have not used any paid exchanges'], correct:2,
+    explain:'The 1 FREE internal exchange is available within the first 24 months of Plus or Premier membership only. Once used, it disappears from all systems (Guide Portal, CEP, RCI.com) and cannot be recovered.' },
+  { type:'mc', text:'Which of these correctly describes what RCI collects vs. what the resort collects?', opts:['RCI collects everything including resort fees and all-inclusive fees','The resort collects exchange fees; RCI collects resort fees','RCI collects exchange fees and membership products; the resort collects resort fees and all-inclusive fees','All fees are split 50/50 between RCI and the resort'], correct:2,
+    explain:'RCI collects: exchange/booking fees, Points or TP, Platinum, renewals, Guest Certificates, protection plans. The resort collects: mandatory resort fees and all-inclusive fees at check-in.' },
+  { type:'mc', text:'A Points member wants to rent additional points. What is the maximum they can rent per transaction?', opts:['25% of their annual allotment','50% of their annual allotment','Up to 10,000 points','There is no limit'], correct:1,
+    explain:'Members can rent up to 50% of their annual allotment per transaction at $0.03/point. This avoids borrowing from next year\'s Use Year.' },
+  { type:'mc', text:'Which booking window gives VVR owners priority access to OTHER Vacation Village properties they don\'t own at?', opts:['Home Week (13–12 months)','Home Resort (12–11 months)','Home Group (11–10 months)','Standard (10 months or less)'], correct:2,
+    explain:'Home Group (11–10 months) is for owners across multiple sites from the same developer — meaning all VVR/Vacatia owners get priority access across the portfolio before Standard opens to all 3M+ members.' },
+
+  // ── FILL IN THE BLANK ──
+  { type:'fib', text:'To receive 100% of Deposit Trading Power, a Weeks member must deposit at least [BLANK] days (or [BLANK] months) before check-in.', blanks:['271','9'], answers:[['271'],['9']], explain:'The 9-month/271-day rule is the most important deposit rule in the Weeks program.' },
+  { type:'fib', text:'A Points member deposited 42 TP and booked a 22 TP exchange. Their Deposit Credit equals [BLANK] TP.', blanks:['20'], answers:[['20']], explain:'42 - 22 = 20 TP Deposit Credit. Credits can be used toward another vacation or combined with future deposits.' },
+  { type:'fib', text:'A member who used ZERO points this year and wants to save them pays a $[BLANK] Saving Fee. A member who used any points pays $[BLANK].', blanks:['36','0'], answers:[['36'],['0','zero']], explain:'This is one of the most commonly misunderstood rules. Any usage = free save. Zero usage = $36 fee.' },
+  { type:'fib', text:'The VVR Standard (Weeks only) internal exchange fee is $[BLANK]. VVR Plus/Premier in their first 24 months pay $[BLANK].', blanks:['199','99'], answers:[['199'],['99']], explain:'After 24 months: Plus = $139, Premier = $119. Standard saves $100 vs regular $299; Plus first 24mo saves $200.' },
+  { type:'fib', text:'A Points membership that lapses is fully cancelled after [BLANK] days. The reinstatement fee is $[BLANK].', blanks:['120','300'], answers:[['120'],['300']], explain:'120-day grace window. After that: $300 reinstatement for Points, $49 for Weeks. Renewing before 120 days has no extra fee.' },
+  { type:'fib', text:'Depositing a Weeks interval 14 days or less before check-in retains only [BLANK]% of Trading Power.', blanks:['45'], answers:[['45']], explain:'The steepest penalty in the adjustment schedule. Members lose 55% of their TP value — an enormous cost to late depositing.' },
+  { type:'fib', text:'Guest Certificates can be used on exchange vacations, Extra Vacations, Last Call vacations, and [BLANK] vacations. The guest must be at least [BLANK] years old to check in.', blanks:['Cruise','21'], answers:[['cruise','rci cruise','cruises'],['21']], explain:'Guest Certificates work on all vacation types including cruises. Age 21 minimum is a hard rule for both the guest and the member.' },
+
+  // ── SHORT ANSWER ──
+  { type:'ot', text:'In your own words, explain the difference between Deposit Trading Power and Exchange Trading Power. Why does this distinction matter when helping a member who is frustrated that their deposit "isn\'t enough" to book a resort they want?',
+    model:'Deposit Trading Power is the value assigned to a member\'s week at the time they deposit it — it\'s dynamic and can change year to year based on demand, supply, and utilization at their home resort. Exchange Trading Power is the amount of TP needed to confirm a specific resort at the time of the request — also dynamic, changing day to day. When a member says their deposit isn\'t enough, the issue is usually that the Exchange TP required for their desired resort has gone up since they last checked, or their Deposit TP was lower this year. Solutions: combine deposits/credits to increase TP, try a different date or unit size at the same resort (may have lower Exchange TP), or use Ongoing Search to catch inventory at a favorable price point.' },
+  { type:'ot', text:'A member calls with a zero Points balance and says they have nothing to book. Walk through every option available to them.',
+    model:'Even with zero Points remaining, a member has several options: (1) Last Call Vacations — explicitly available regardless of whether a member has a Week or Points remaining. 2–45 days before check-in, from $309/studio to $379/2BR+. First-come, first-served. (2) Extra Vacations — cash purchase 2–540 days out, from $399/week. No deposit required. (3) Currency + Cash — if they have any remaining TPUs or Points even from a prior period extension, they can apply them to buy down a hotel stay or resort. (4) Rent additional Points — if they own a Points membership and have a future Use Year available, they could borrow from next year or rent points at $0.03/pt (up to 50% of annual allotment) to book an exchange. Always ask about their full account situation before assuming they truly have nothing.' },
+  { type:'ot', text:'Describe all the rules and steps around purchasing and using a Guest Certificate, including who can and cannot use one.',
+    model:'A Guest Certificate allows a friend or family member to check in to a vacation booked through the member\'s RCI account. Cost: $109 single use or $189 for a 5-year pass. Works on: exchange vacations, Extra Vacations, Last Call vacations, and RCI Cruise vacations. The member sets up the certificate — either during booking (standard checkout → "Add Guest Certificate" → provide guest details) or post-booking (Trips → Confirmed → "Add a Guest Certificate" → checkout). The guest only needs their ID at check-in; the resort already has the certificate information. Critical rules: (1) The guest must be named on the certificate — it cannot be transferred. (2) Both the guest AND the member must be at least 21 years old to check in. A 19-year-old, for example, cannot use a Guest Certificate regardless of the situation.' },
+  { type:'ot', text:'Explain the RCI Points Reservation Windows system fully. Why is the Home Group window particularly valuable for Vacation Village owners specifically?',
+    model:'There are five reservation windows for RCI Points: (1) RCI Weeks — 24–48 months out, for Weeks-affiliated inventory, minimum 7-night stay, maximum 21 nights; (2) Home Week — 13–12 months, priority for fixed-week owners at their exact home resort, 7-night stay only; (3) Home Resort — 12–11 months, priority for all resort owners at their home property, nightly availability up to 21 nights; (4) Home Group — 11–10 months, priority for all owners across multiple sites from the same developer; (5) Standard — 10 months or less, open to all 3M+ RCI Points members. The Home Group window is especially valuable for VVR owners because it gives them priority access to any Vacation Village or Vacatia portfolio resort — not just their home property — before the Standard window opens to everyone. A VVR owner in Florida wanting to book Vacation Village in the Berkshires should be searching at the 11–10 month mark, not waiting until Standard at 10 months when millions of other members gain access.' },
+  { type:'ot', text:'A member asks why their Points extension cost them $159 while their neighbor with the same membership paid $109 for theirs. Explain the difference, and how Platinum changes this.',
+    model:'The Points Extension fee is tiered by the number of points being extended: $109 for 30,000 points or fewer, $159 for 30,001 points or more (WVO flat rate: $129 regardless of amount). So the difference is simply the size of their points balance — the member likely has a larger annual allotment than their neighbor. For Platinum members, the benefit is even more significant: they pay the same fee as standard members but receive 2 additional years of extension instead of 1. So a Platinum member paying $109 extends points for 2 years; a standard member paying $109 extends for 1 year. This essentially doubles the value of the fee for Platinum holders — it\'s one of the strongest Platinum upsell arguments for members who frequently carry over points.' },
+  { type:'ot', text:'Walk through everything a Weeks member should know about the cost structure when booking through RCI — what RCI charges, what the resort charges, and any surprises to watch out for.',
+    model:'When booking through RCI, there are two separate cost components. RCI collects: the exchange fee ($299 standard, less for internal VVR exchanges), any Trading Power Protection ($89–$129 if purchased), Guest Certificates ($109), and membership-related products. Rental fees for Extra Vacations and Last Call are shown pre-tax — sales tax is added at checkout and fully refunded if the booking is cancelled. The resort separately collects: mandatory resort fees at check-in (vary by resort, length of stay, guest count, and amenities), and all-inclusive fees if applicable. These resort fees are NOT set or collected by RCI — members should always call the resort directly before arrival to get exact figures. The Total Charges shown at RCI checkout include both what RCI collects and what the resort requires — but the resort portion can change. The biggest surprise members encounter is unexpected resort fees or all-inclusive charges they didn\'t know about — always advise members to call the resort.' },
+
+  { type:'mc', text:'Which of the following statements about Points for Deposit is true?', opts:['All RCI Weeks resorts participate in the program','Club-type ownerships can participate if the resort allows it','Clubs do not participate, and some individual resorts also opt out','It is available to all members at no cost'], correct:2,
+    explain:'Club-type ownerships NEVER participate in Points for Deposit. Additionally, some individual resorts opt out of the program. Always verify eligibility before promising this to a member. The fee is $49 per deposit.' },
+  { type:'fib', text:'When registering for an RCI.com account, a new member clicks [BLANK] in the top right of the homepage. If their username is already taken, a tip is to add [BLANK] to the username.', blanks:['Register','numbers'], answers:[['register'],['numbers','numbers before or after','numbers before','numbers after']], explain:'Registration: RCI.com → Sign In/Register box → click Register → complete 4 steps. Username uniqueness tip: add numbers before or after the name characters.' },
+];
+
+let answers = {};
+let quizStarted = false;
+
+function startQuiz() {
+  document.getElementById('quizIntro').style.display = 'none';
+  document.getElementById('quizQuestions').style.display = 'block';
+  document.getElementById('quizProgressWrap').classList.add('visible');
+  document.getElementById('quizSubmitWrap').classList.add('visible');
+  renderQuiz();
+  quizStarted = true;
+}
+
+function renderQuiz() {
+  const wrap = document.getElementById('quizQuestions');
+  wrap.innerHTML = questions.map((q,i) => buildQuestion(q,i)).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.q-card').forEach((el,i) => {
+      setTimeout(() => el.classList.add('visible'), i * 40);
+    });
+  }, 100);
+}
+
+function buildQuestion(q, i) {
+  const labels = ['A','B','C','D'];
+  const typeLabel = q.type==='mc' ? 'Multiple Choice' : q.type==='fib' ? 'Fill in Blank' : 'Short Answer';
+  const typeCls = q.type;
+  let body = '';
+  if (q.type === 'mc') {
+    body = `<div class="mc-opts">${q.opts.map((o,j)=>`<div class="mc-opt" id="opt-${i}-${j}" onclick="selectMC(${i},${j})"><span class="mc-letter">${labels[j]}</span>${o}</div>`).join('')}</div>`;
+  } else if (q.type === 'fib') {
+    let txt = q.text;
+    q.blanks.forEach((b,bi) => {
+      txt = txt.replace('[BLANK]', `<input class="fib-input" id="fib-${i}-${bi}" placeholder="___" onkeyup="updateProgress()" />`);
+    });
+    body = `<div class="fib-wrap"><span class="fib-text">${txt}</span></div>`;
+  } else {
+    body = `<textarea class="ot-input" id="ot-${i}" placeholder="Write your answer here…" oninput="updateProgress()"></textarea>
+    <p class="ot-hint">WRITE YOUR OWN ANSWER FIRST — then click 'Show Model Answer' to compare</p>
+    <div class="ot-model-answer" id="ot-model-${i}"><span class="ot-label">Model Answer</span>${q.model}</div>`;
+  }
+  const actionBtn = q.type === 'ot'
+    ? `<button class="q-btn reveal" onclick="revealOT(${i})">Show Model Answer</button>`
+    : `<button class="q-btn check" id="check-btn-${i}" onclick="checkQ(${i})">Check Answer</button>`;
+  return `
+  <div class="q-card" id="qcard-${i}">
+    <div class="q-head">
+      <span class="q-num">Q${i+1}</span>
+      <span class="q-type ${typeCls}">${typeLabel}</span>
+    </div>
+    <div class="q-body">
+      <p class="q-text">${q.text}</p>
+      ${body}
+    </div>
+    <div class="q-feedback" id="fb-${i}"></div>
+    <div class="q-actions">${actionBtn}</div>
+  </div>`;
+}
+
+function selectMC(qi, oi) {
+  const q = questions[qi];
+  if (answers[qi] !== undefined) return;
+  document.querySelectorAll(`[id^="opt-${qi}-"]`).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`opt-${qi}-${oi}`).classList.add('selected');
+  answers[qi] = oi;
+  updateProgress();
+}
+
+function checkQ(qi) {
+  const q = questions[qi];
+  if (q.type === 'mc') {
+    if (answers[qi] === undefined) return;
+    const opts = document.querySelectorAll(`[id^="opt-${qi}-"]`);
+    opts.forEach(el => el.classList.add('disabled'));
+    const chosen = answers[qi];
+    if (chosen === q.correct) {
+      opts[chosen].classList.add('correct');
+      showFb(qi, '✓ Correct! ' + q.explain, 'correct-fb');
+    } else {
+      opts[chosen].classList.add('wrong');
+      opts[q.correct].classList.add('reveal-correct');
+      showFb(qi, '✗ Not quite. ' + q.explain, 'wrong-fb');
+    }
+    document.getElementById(`check-btn-${qi}`).disabled = true;
+  } else if (q.type === 'fib') {
+    let allRight = true;
+    q.blanks.forEach((b, bi) => {
+      const inp = document.getElementById(`fib-${qi}-${bi}`);
+      const val = inp.value.trim().toLowerCase();
+      const accepted = q.answers[bi].map(a=>a.toLowerCase());
+      if (accepted.includes(val)) {
+        inp.classList.add('correct'); inp.classList.remove('wrong');
+      } else {
+        inp.classList.add('wrong'); inp.classList.remove('correct');
+        allRight = false;
+      }
+      inp.disabled = true;
+    });
+    if (allRight) {
+      showFb(qi, '✓ Correct! ' + q.explain, 'correct-fb');
+    } else {
+      showFb(qi, '✗ Check highlighted blanks. ' + q.explain, 'wrong-fb');
+    }
+    answers[qi] = allRight ? '__correct__' : '__wrong__';
+    document.getElementById(`check-btn-${qi}`).disabled = true;
+  }
+}
+
+function revealOT(qi) {
+  const ta = document.getElementById(`ot-${qi}`);
+  answers[qi] = ta.value.trim() || '(no answer)';
+  document.getElementById(`ot-model-${qi}`).classList.add('show');
+  showFb(qi, '★ Compare your answer to the model. Score yourself honestly.', 'info-fb');
+}
+
+function showFb(qi, msg, cls) {
+  const fb = document.getElementById(`fb-${qi}`);
+  fb.textContent = msg;
+  fb.className = `q-feedback show ${cls}`;
+}
+
+function updateProgress() {
+  const answered = Object.keys(answers).length;
+  const pct = Math.round((answered / questions.length) * 100);
+  document.getElementById('progressLabel').textContent = `${answered} of ${questions.length} answered`;
+  document.getElementById('progressFill').style.width = Math.max(3.3, pct) + '%';
+}
+
+function submitQuiz() {
+  const mcFibQ = questions.filter((_,i)=>questions[i].type!=='ot');
+  const mcFibIdxs = questions.map((_,i)=>i).filter(i=>questions[i].type!=='ot');
+  let correct = 0, total = mcFibIdxs.length;
+  mcFibIdxs.forEach(i => {
+    const q = questions[i];
+    if (q.type==='mc' && answers[i] === q.correct) correct++;
+    if (q.type==='fib' && answers[i] === '__correct__') correct++;
+  });
+  const otCount = questions.filter(q=>q.type==='ot').length;
+  const pct = Math.round((correct/total)*100);
+  let grade, gradeCls, msg;
+  if (pct>=90){grade='A';gradeCls='a';msg='Outstanding command of RCI. You\'re ready to help members confidently.';}
+  else if (pct>=80){grade='B';gradeCls='b';msg='Strong performance. Review any missed items and revisit the study modules.';}
+  else if (pct>=70){grade='C';gradeCls='c';msg='Passing score. Focus extra time on the topics you missed before working with members.';}
+  else {grade='D';gradeCls='d';msg='Keep studying. Go back through the flashcards and fee reference, then retake.';}
+  const sc = document.getElementById('scoreScreen');
+  sc.innerHTML = `
+    <div class="score-grade ${gradeCls}">${grade}</div>
+    <div class="score-label">Auto-scored: ${correct}/${total} on multiple choice & fill-in-blank</div>
+    <div class="score-breakdown">
+      <div class="sb-item"><span class="sb-val">${correct}/${total}</span><span class="sb-desc">Auto-graded</span></div>
+      <div class="sb-item"><span class="sb-val">${pct}%</span><span class="sb-desc">Score</span></div>
+      <div class="sb-item"><span class="sb-val">${otCount}</span><span class="sb-desc">Self-grade short answers</span></div>
+    </div>
+    <p class="score-msg">${msg}</p>
+    <p style="font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:24px;">Short answer questions are for self-assessment — review model answers below and adjust your score accordingly.</p>
+    <button class="retry-btn" onclick="retryQuiz()">Retake Assessment</button>
+    <div class="review-section">
+      <div class="review-title">// Answer Review</div>
+      ${questions.map((q,i)=>{
+        const labels=['A','B','C','D'];
+        let status='manual', yourA='', correctA='';
+        if(q.type==='mc'){
+          const got=answers[i]===q.correct;
+          status=got?'got-it':'missed';
+          yourA=answers[i]!==undefined?`Your answer: ${labels[answers[i]]}. ${q.opts[answers[i]]||'(not answered)'}`:'Not answered';
+          correctA=`Correct: ${labels[q.correct]}. ${q.opts[q.correct]}`;
+        } else if(q.type==='fib'){
+          status=answers[i]==='__correct__'?'got-it':answers[i]==='__wrong__'?'missed':'missed';
+          yourA=answers[i]==='__correct__'?'Correct!':answers[i]==='__wrong__'?'Incorrect — check explanation':'Not checked';
+          correctA=q.explain;
+        } else {
+          status='manual';
+          yourA=`Your answer: ${(answers[i]||'').substring(0,120)}${(answers[i]||'').length>120?'…':''}`;
+          correctA='See model answer above.';
+        }
+        return `<div class="review-item ${status}">
+          <div class="ri-q"><strong>Q${i+1}:</strong> ${q.text.substring(0,100)}${q.text.length>100?'…':''}</div>
+          ${status!=='manual'?`<div class="ri-a">${correctA}</div><div class="ri-yours">${yourA}</div>`:'<div class="ri-a">Self-grade: compare your response to the model answer shown above</div>'}
+        </div>`;}).join('')}
+    </div>`;
+  sc.classList.add('show');
+  document.getElementById('quizSubmitWrap').style.display = 'none';
+  sc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function retryQuiz() {
+  answers = {};
+  document.getElementById('scoreScreen').classList.remove('show');
+  document.getElementById('scoreScreen').innerHTML = '';
+  document.getElementById('quizSubmitWrap').style.display = 'block';
+  document.getElementById('quizSubmitWrap').classList.add('visible');
+  renderQuiz();
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init
+renderCard();
+renderScenarios();
+</script>
+</body>
+</html>
